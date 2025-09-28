@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="startdiv">
+<h2>Új lista elem felvitele</h2>
+    {{ form.hidden_tag() }}
+    <form method="POST" id="new-form">
+    <div class="text-center mb-3 me-3">
+        <input type="submit" class="btn col-1 btn-success" id="new" name="btn" value="Új">
+        <input type="submit" class="btn col-1 btn-primary" id="modify" name="btn" value="Módosít" disabled >
+        <input type="submit" class="btn col-1 btn-danger align-self-end" id="delete" name="btn" value="Törlés" disabled>
+        <input type="submit" class="btn col-1 btn-warning" id="filter" name="btn" value="Szűrés">
+        <input type="submit" class="btn col-1 btn-warning" id="clearfilter" name="btn" value="Összes">
+    </div>
+    <div class="row justify-content-center">
+        <div class="col-3">
+            <div class="row">
+                <div class="col-6">
+                    {{ form.shop_name.label(class="form-label h5") }}
+                    {{ form.shop_name(class="form-control form-control-sm", id="shop-field") }}
+                </div>
+                <div class="col-6">
+                    {{ form.def_cat_id.label(class="form-label h5") }}
+                    {{ form.def_cat_id(class="form-select form-select-sm", id="def-cat-field") }}
+                </div>
+            </div>
+        </div>
+        <div class="col-2">
+                {{ form.category.label(class="form-label h5") }}
+                {{ form.category(class="form-control form-control-sm", id="category-field") }}
+        </div>
+        <div class="col-3">
+            <div class="row">
+                <div class="col-6">
+                    {{ form.subcategory.label(class="form-label h5") }}
+                    {{ form.subcategory(class="form-control form-control-sm", id="subcategory-field") }}
+                </div>
+                <div class="col-6">
+                    {{ form.category_id.label(class="form-label h5") }}
+                    {{ form.category_id(class="form-select form-select-sm", id="category-id-field") }}
+                </div>
+            </div>
+        </div>
+        <div class="col-2">
+                {{ form.businesscat.label(class="form-label h5") }}
+                {{ form.businesscat(class="form-control form-control-sm", id="businesscat-field") }}
+        </div>
+        <div class="col-2">
+                {{ form.payment.label(class="form-label h5") }}
+                {{ form.payment(class="form-control form-control-sm", id="payment-field") }}
+        </div>
+    </div>
+    <input type="hidden" id="edit_id" name="edit_id">
+    <input type="hidden" id="edit_table" name="edit_table">
+    </form>
+    <br>
+    <div class="row justify-content-center">
+    <!--Shop table-->
+        <div class="col-3">
+            <h5>Létező boltok</h5>
+            <div class="dimtable">
+                <table class="table table-sm table-hover">
+                    <tbody>
+                    {% for shop in shops %}
+                        <tr onclick="selectForEdit('{{ shop.id }}', 'Shop', '{{ shop.shop_name }}', '{{ shop.def_cat_id }}', this)">
+                            <td>{{ shop.shop_name }}</td>
+                            <td>{{ shop.category.category }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!--Category table-->
+        <div class="col-2">
+            <h5>Létező kategoriák</h5>
+            <div class="dimtable">
+                <table class="table table-sm table-hover">
+                    <tbody>
+                    {% for category in categories %}
+                        <tr onclick="selectForEdit('{{ category.id }}', 'Category', '{{ category.category }}', '', this)">
+                            <td>{{ category.category }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!--Subcategory table-->
+        <div class="col-3">
+            <h5>Létező alkategoriák</h5>
+            <div class="dimtable">
+                <table class="table table-sm table-hover">
+                    <tbody>
+                    {% for subcategory in subcategories %}
+                        <tr onclick="selectForEdit('{{ subcategory.id }}', 'Subcategory', '{{ subcategory.subcategory }}', '{{ subcategory.category_id }}', this)">
+                            <td>{{ subcategory.subcategory }}</td>
+                            <td>{{ subcategory.exp_subcat_cat.category }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!--Businesscat table-->
+        <div class="col-2">
+            <h5>Létező üzleti kategoriák</h5>
+            <div class="dimtable">
+                <table class="table table-sm table-hover">
+                    <tbody>
+                    {% for businesscat in businesscats %}
+                        <tr onclick="selectForEdit('{{ businesscat.id }}', 'Businesscat', '{{ businesscat.businesscat }}', '', this)">
+                            <td>{{ businesscat.businesscat }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!--Payment table-->
+        <div class="col-2">
+            <h5>Létező fizetési módok</h5>
+            <div class="dimtable">
+                <table class="table table-sm table-hover">
+                    <tbody>
+                    {% for payment in payments %}
+                        <tr onclick="selectForEdit('{{ payment.id }}', 'Payment', '{{ payment.payment }}', '', this)">
+                            <td>{{ payment.payment }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Set the first option as the default when the page is loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('def-cat-field').value = '';
+        document.getElementById('category-id-field').value = '';
+    });
+
+function selectForEdit(id, tableName, value1, value2, element) {
+    // Check if the element is already highlighted
+    if (element.classList.contains('highlight')) {
+        // Remove highlight
+        element.classList.remove('highlight');
+
+        // Reset hidden form fields
+        document.getElementById('edit_id').value = '';
+        document.getElementById('edit_table').value = '';
+
+        // Disable the delete and modify button, enable new and filter button
+        document.querySelector('#delete').disabled = true;
+        document.querySelector('#modify').disabled = true;
+        document.querySelector('#new').disabled = false;
+        document.querySelector('#filter').disabled = false;
+
+        // Clear input fields
+        clearFormFields(tableName);
+        return;
+    }
+
+    // Remove highlight from all items
+    var rows = document.querySelectorAll('tr');
+    rows.forEach(function(row) {
+      row.classList.remove('highlight');
+    });
+
+    // Highlight the selected item
+    element.classList.add('highlight');
+
+    // Set hidden form fields
+    document.getElementById('edit_id').value = id;
+    document.getElementById('edit_table').value = tableName;
+
+    // Enable the delete and modify button, disable new and filter button
+    document.querySelector('#delete').disabled = false;
+    document.querySelector('#modify').disabled = false;
+    document.querySelector('#new').disabled = true;
+    document.querySelector('#filter').disabled = true;
+
+    // Clear input fields
+    clearFormFields(tableName);
+    // Fill input fields
+    fillFormFields(tableName, value1, value2);
+    // Scroll to form
+    document.getElementById('new-form').scrollIntoView();
+}
+
+function clearFormFields(tableName) {
+    document.getElementById('shop-field').value = '';
+    document.getElementById('def-cat-field').value = '';
+    document.getElementById('category-field').value = '';
+    document.getElementById('subcategory-field').value = '';
+    document.getElementById('businesscat-field').value = '';
+    document.getElementById('category-id-field').value = '';
+    document.getElementById('payment-field').value = '';
+}
+
+function fillFormFields(tableName, value1, value2) {
+    if (tableName === 'Shop') {
+        document.getElementById('shop-field').value = value1;
+        document.getElementById('def-cat-field').value = value2;
+    } else if (tableName === 'Category') {
+        document.getElementById('category-field').value = value1;
+    } else if (tableName === 'Subcategory') {
+        document.getElementById('subcategory-field').value = value1;
+        document.getElementById('category-id-field').value = value2;
+    } else if (tableName === 'Businesscat') {
+        document.getElementById('businesscat-field').value = value1;
+    } else if (tableName === 'Payment') {
+        document.getElementById('payment-field').value = value1;
+    }
+}
+</script>
+{% endblock content %}

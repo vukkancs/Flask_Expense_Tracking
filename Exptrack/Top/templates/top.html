@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="startdiv">
+     <form method="post" id="filter-form">
+        {{ form.hidden_tag() }}
+        <div class="row justify-content-md-center row-cols-1">
+            <div class="col col-lg-auto">
+                {{ form.year.label }} {{ form.year(class="form-select", onchange="Filter()") }}
+            </div>
+            <div class="col col-lg-auto">
+                {{ form.month.label }} {{ form.month(class="form-select", onchange="Filter()") }}
+            </div>
+            <div class="col col-lg-auto">
+                <button class="btn btn-primary mt-4" type="button" onclick="clearFilters()">Clear</button>
+            </div>
+        </div>
+    </form>
+    <div class="row">
+        <div class="col-2">
+            <h2>Top kategoriák</h2>
+            <div class="topscroll dimtable">
+                <table class="table table-sm table-hover">
+                    <thead class="theadsticky">
+                        <tr class="bg-secondary text-center">
+                            <th>Kategória</th><th>Összesen</th><th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% set total = namespace(value=0) %}
+                        {% for category in category_sum %}
+                            <tr>
+                                <td>{{ category.dimension }}</td>
+                                <td class="text-end">{{ "{:,.0f}".format(category.total_price) }}</td>
+                                <td>{{ category.percentage }} %</td>
+                                {% set total.value = total.value + category.total_price %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-2">
+            <h2>Top boltok</h2>
+            <div class="topscroll dimtable">
+                <table class="table table-sm table-hover">
+                    <thead class="theadsticky">
+                        <tr class="bg-secondary text-center">
+                            <th>Bolt</th><th>Összesen</th><th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for shop in shop_sum %}
+                            <tr>
+                                <td>{{ shop.dimension }}</td>
+                                <td class="text-end">{{ "{:,.0f}".format(shop.total_price) }}</td>
+                                <td>{{ shop.percentage }} %</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-2">
+            <h2>Top hónapok</h2>
+            <div class="topscroll dimtable">
+                <table class="table table-sm table-hover">
+                    <thead class="theadsticky">
+                        <tr class="bg-secondary text-center">
+                            <th>Év</th><th>Hó</th><th>Összesen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for month in month_sum %}
+                            <tr>
+                                <td>{{ month.year }}</td>
+                                <td>{{ month.month }}</td>
+                                <td class="text-end">{{ "{:,.0f}".format(month.total_price) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-6">
+            <h2>Kategóriák / Év</h2>
+            <div class="topscroll">
+                <table class="table table-sm table-hover">
+                    <thead>
+                    <tr class="bg-secondary text-center">
+                        <th></th>
+                        {% for year in years %}
+                            <th>{{ year }}</th>
+                        {% endfor %}
+                    </tr>
+                    </thead>
+                    <tbody>
+                        {% for category, expenses in table_data.items() %}
+                            <tr>
+                                <td>{{ category }}</td>
+                                {% for year in years %}
+                                    <td class="text-end">{{ "{:,.0f}".format(expenses.get(year, 0)) }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    <tr class="bg-secondary">
+                        <td>Total</td>
+                        {% for year in years %}
+                            {% set year_total = namespace(value=0) %}
+                            {% for category, expenses in table_data.items() %}
+                                {% if year in expenses %}
+                                    {% set year_total.value = year_total.value + expenses[year] %}
+                                {% endif %}
+                            {% endfor %}
+                            <td class="text-end">{{ "{:,.0f}".format(year_total.value) }}</td>
+                        {% endfor %}
+                    </tr>
+                    <tr class="bg-secondary">
+                        <td>Átlag / hó</td>
+                        {% for year in years %}
+                            <td class="text-center">
+                                <span class="badge bg-info">
+                                    {{ "{:,.0f}".format(year_averages[year|int]) }}
+                                </span>
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="d-flex justify-content-center">
+            <h5><span class="badge text-dark bg-warning">Total price: {{ "{:,.0f}".format(total.value) }}</span></h5>
+        </div>
+    </div>
+</div>
+
+<script>
+    function clearFilters() {
+        document.getElementById("year").value = 0;
+        document.getElementById("month").value = 0;
+        document.getElementById("filter-form").submit();
+    }
+    function Filter() {
+        document.getElementById("filter-form").submit();
+    }
+</script>
+{% endblock %}

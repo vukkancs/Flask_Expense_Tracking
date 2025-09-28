@@ -1,0 +1,569 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="startdiv">
+    <div class="row justify-content-center">
+
+        <!--Search form-->
+        <div class="col-9">
+            <div class="row mb-1">
+                <div class="col-3">
+                    <h2>Költségek kezelése</h2><br><br>
+                    <div class="row justify-content-center">
+                        <button class="btn btn-primary mb-4 col-6" data-bs-toggle="modal" data-bs-target="#createExpenseModal">Költség létrehozása</button>
+                    </div>
+                </div>
+                <div class="col-9">
+                    <form action="{{ url_for('expenses.list_expenses') }}" method="POST">
+                        {{ form_search.hidden_tag() }}
+                        <div class="row bg-info">
+                            <div class="col-2">
+                                <div>
+                                    {{ form_search.year.label(class="form-label") }}
+                                    {{ form_search.year(class="form-select form-select-sm", id="year-search") }}
+                                </div>
+                                    {{ form_search.month.label(class="form-label") }}
+                                    {{ form_search.month(class="form-select form-select-sm", id="month-search") }}
+                                <div>
+
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div>
+                                    {{ form_search.category_id.label(class="form-label") }}
+                                    {{ form_search.category_id(class="form-select form-select-sm", id="category-search", onchange="updateSubcategoriesSearch()") }}
+                                </div>
+                                <div id="subcategory-container-search" style="display: none;">
+                                    {{ form_search.subcategory_id.label(class="form-label") }}
+                                    {{ form_search.subcategory_id(class="form-select form-select-sm", id="subcategory-search") }}
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div>
+                                    {{ form_search.shop_id.label(class="form-label") }}
+                                    {{ form_search.shop_id(class="form-select form-select-sm", id="shop-search") }}
+                                </div>
+                                <div>
+                                    {{ form_search.note.label(class="form-label") }}
+                                    {{ form_search.note(class="form-control form-control-sm", id="note-search") }}
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div>
+                                    {{ form_search.price_from.label(class="form-label") }}
+                                    {{ form_search.price_from(class="form-select form-select-sm", id="price-from-search") }}
+                                </div>
+                                <div>
+                                    {{ form_search.price_to.label(class="form-label") }}
+                                    {{ form_search.price_to(class="form-control form-control-sm", id="price-to-search") }}
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div>
+                                    {{ form_search.payment_id.label(class="form-label") }}
+                                    {{ form_search.payment_id(class="form-select form-select-sm", id="payment-search") }}
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div><br>
+                                    {{ form_search.business.label(class="form-label") }}
+                                    {{ form_search.business(class="form-check-input", id="business-search") }}
+                                </div>
+                                <div id="businesscat-search-container" style="display: none;">
+                                    {{ form_search.businesscat_id.label(class="form-label") }}
+                                    {{ form_search.businesscat_id(class="form-select form-select-sm", id="businesscat-search") }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row bg-info justify-content-between py-1 align-items-center">
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-primary me-2">Search</button>
+                                <button type="submit" class="btn btn-primary" onclick="clearFilters()">Clear</button>
+                            </div>
+                            <div class="col-auto d-flex align-items-center">
+                                {{ form_search.sort_column.label(class="form-label form-label-sm me-2") }}
+                                {{ form_search.sort_column(class="form-select form-select-sm me-2", id="sort_column-search") }}
+                                {{ form_search.sort_order.label(class="form-label form-label-sm me-2") }}
+                                {{ form_search.sort_order(class="form-select form-select-sm", id="sort_order-search") }}
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!--expense table-->
+            <div class="scrolldown">
+                <table class="table table-sm expensetable">
+                    <colgroup>
+                        <col style="width: 7%;">
+                        <col style="width: 10%;">
+                        <col style="width: 8%;">
+                        <col style="width: 23%;">
+                        <col style="width: 8%;">
+                        <col style="width: 15%;">
+                        <col style="width: 10%;">
+                        <col style="width: 4%;">
+                        <col style="width: 10%;">
+                        <col style="width: 5%;">
+                    </colgroup>
+                    <thead class="theadsticky bg-primary">
+                    <tr>
+                        {% for header in headers %}
+                            <th>{{ header }}</th>
+                        {% endfor %}
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% set total = namespace(value=0) %}
+                    {% for expense in expenses %}
+                        <tr>
+                            <td>{{ expense.date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ expense.shop.shop_name }}</td>
+                            <td class="text-end">{{ "{:,.0f}".format(expense.price) }}</td>
+                            {% set total.value = total.value + expense.price %}
+                            {% if expense.note == None %}
+                               <td></td>
+                            {% else %}
+                                <td>{{ expense.note }}</td>
+                            {% endif %}
+                            <td>{{ expense.category.category }}</td>
+                            <td>{{ expense.subcategory.subcategory }}</td>
+                            <td>{{ expense.payment.payment }}</td>
+                            <td>{{ expense.business }}</td>
+                            <td>{{ expense.businesscat.businesscat }}</td>
+                            <td class="action-col">
+                                <button class="btn" data-bs-toggle="modal" data-bs-target="#updateExpenseModal"
+                                        data-id="{{ expense.id }}"
+                                        data-shop_id="{{ expense.shop_id }}"
+                                        data-category_id="{{ expense.category_id }}"
+                                        data-subcategory_id="{{ expense.subcategory_id }}"
+                                        data-business="{{ expense.business }}"
+                                        data-businesscat_id="{{ expense.businesscat_id }}"
+                                        data-price="{{ expense.price }}"
+                                        data-note="{{ expense.note }}"
+                                        data-payment_id="{{ expense.payment_id }}"
+                                        data-date="{{ expense.date.strftime('%Y-%m-%d') }}">
+                                        <i class="bi-pencil"></i>
+                                </button>
+                                <form action="{{ url_for('expenses.delete_expense', expense_id=expense.id) }}" method="POST" class="d-inline confirm-delete">
+                                    <button class="btn" type="submit">
+                                        <i class="bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-center">
+                <h5><span class="badge text-dark bg-warning">Nr. expenses: {{ expenses|length }}</span></h5>
+                <h5><span class="badge text-dark bg-warning">Total price: {{ "{:,.0f}".format(total.value) }}</span></h5>
+            </div>
+        </div>
+
+        <!--payment table-->
+        <div class="col-3">
+            <table class="table table-sm">
+                <thead>
+                    <tr class="bg-primary">
+                        {% if form_search.year.data %}
+                            <th>{{ form_search.year.data }}</th>
+                        {% else %}
+                            <th>{{ default_year }}</th>
+                        {% endif %}
+                        {% for payment in payments %}
+                            <th>{{ payment }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for month, expenses in expense_by_payment.items() %}
+                        <tr>
+                            <td>{{ month }}</td>
+                            {% for payment in payments %}
+                                <td class="text-end">{{ "{:,.0f}".format(expenses.get(payment, 0)) }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create Expense Modal -->
+<div class="modal fade" id="createExpenseModal" tabindex="-1" aria-labelledby="createExpenseModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createExpenseModalLabel">Új költség léthehozása</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form action="{{ url_for('expenses.create_expense') }}" method="POST">
+                    {{ form_create.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form_create.date.label(class="form-label") }}
+                        {{ form_create.date(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.shop_id.label(class="form-label") }}
+                        {{ form_create.shop_id(class="form-select", id="shop-create") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.category_id.label(class="form-label") }}
+                        {{ form_create.category_id(class="form-select", id="category-create", onchange="updateSubcategories()") }}
+                    </div>
+                    <div class="mb-3" id="subcategory-container" style="display: none;">
+                        {{ form_create.subcategory_id.label(class="form-label") }}
+                        {{ form_create.subcategory_id(class="form-select", id="subcategory-create") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.price.label(class="form-label") }}
+                        {{ form_create.price(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.note.label(class="form-label") }}
+                        {{ form_create.note(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.payment_id.label(class="form-label") }}
+                        {{ form_create.payment_id(class="form-select") }}
+                    </div>
+                     <div class="mb-3">
+                        {{ form_create.business.label(class="form-label") }}
+                        {{ form_create.business(class="form-check-input", id="business-create") }}
+                    </div>
+                    <div class="mb-3" id="businesscat-create-container" style="display: none;">
+                        {{ form_create.businesscat_id.label(class="form-label") }}
+                        {{ form_create.businesscat_id(class="form-select") }}
+                    </div>
+                    {{ form_create.submit(class="btn btn-primary") }}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Update Expense Modal -->
+<div class="modal fade" id="updateExpenseModal" tabindex="-1" aria-labelledby="updateExpenseModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="updateExpenseModalLabel">Költség modósítása</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="updateExpenseForm" action="" method="POST">
+                    {{ form_create.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form_create.shop_id.label(class="form-label") }}
+                        {{ form_create.shop_id(class="form-select") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.category_id.label(class="form-label") }}
+                        {{ form_create.category_id(class="form-select", id="category-update", onchange="updateSubcategoriesUpdateModal()") }}
+                    </div>
+                    <div class="mb-3" id="subcategory-container-update" style="display: none;">
+                        {{ form_create.subcategory_id.label(class="form-label") }}
+                        {{ form_create.subcategory_id(class="form-select", id="subcategory-update") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.price.label(class="form-label") }}
+                        {{ form_create.price(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.note.label(class="form-label") }}
+                        {{ form_create.note(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.payment_id.label(class="form-label") }}
+                        {{ form_create.payment_id(class="form-select") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.business.label(class="form-label") }}
+                        {{ form_create.business(class="form-check-input", id="business-update") }}
+                    </div>
+                    <div class="mb-3" id="businesscat-update-container" style="display: none;">
+                        {{ form_create.businesscat_id.label(class="form-label") }}
+                        {{ form_create.businesscat_id(class="form-select", id="businesscat-update") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_create.date.label(class="form-label") }}
+                        {{ form_create.date(class="form-control") }}
+                    </div>
+                    {{ form_create.submit(class="btn btn-primary") }}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+
+    const shops = {{ shops|tojson }};
+    const categoryField = document.getElementById('category-create');
+
+    document.getElementById('shop-create').addEventListener('change', function() {
+        const selectedShopId = this.value;
+        const selectedShop = shops.find(shop => shop.id == selectedShopId);
+        if (selectedShop) {
+            categoryField.value = selectedShop.def_cat_id;
+            updateSubcategories();
+        } else {
+            categoryField.value = 0; // Reset category field if no shop is selected
+        }
+    });
+
+    document.getElementById('business-search').addEventListener('change', function() {
+        var businesscatSearchContainer = document.getElementById('businesscat-search-container');
+        if (this.checked) {
+            businesscatSearchContainer.style.display = 'block';
+        } else {
+            businesscatSearchContainer.style.display = 'none';
+            document.getElementById("businesscat-search").value = '0'
+        }
+    });
+
+    document.getElementById('business-create').addEventListener('change', function() {
+        var businesscatContainer = document.getElementById('businesscat-create-container');
+        if (this.checked) {
+            businesscatContainer.style.display = 'block';
+        } else {
+            businesscatContainer.style.display = 'none';
+            document.getElementById("businesscat-create").value = '0'
+        }
+    });
+
+    document.getElementById('business-update').addEventListener('change', function() {
+        var businesscatSearchContainer = document.getElementById('businesscat-update-container');
+        if (this.checked) {
+            businesscatSearchContainer.style.display = 'block';
+        } else {
+            businesscatSearchContainer.style.display = 'none';
+            document.getElementById("businesscat-update").value = '0'
+        }
+    });
+
+    // Handle the update expense modal
+    var updateExpenseModal = document.getElementById('updateExpenseModal');
+    updateExpenseModal.addEventListener('show.bs.modal', function (event) {
+        var button = event.relatedTarget;  // Button that triggered the modal
+        var id = button.getAttribute('data-id');
+
+        // Get the current filter values
+        var shop_id_filter = document.getElementById('shop-search').value;
+        var category_id_filter = document.getElementById('category-search').value;
+        var subcategory_id_filter = document.getElementById('subcategory-search').value;
+        var business_filter = document.getElementById('business-search').checked;
+        var businesscat_id_filter = document.getElementById('businesscat-search').value;
+        var year_filter = document.getElementById('year-search').value;
+        var month_filter = document.getElementById('month-search').value;
+        var note_filter = document.getElementById('note-search').value;
+        var payment_id_filter = document.getElementById('payment-search').value;
+        var price_from_filter = document.getElementById('price-from-search').value;
+        var price_to_filter = document.getElementById('price-to-search').value;
+        var sort_column_filter = document.getElementById('sort_column-search').value;
+        var sort_order_filter = document.getElementById('sort_order-search').value;
+
+        // Create query string with filters
+        var queryStringParts = [
+            `shop_id=${shop_id_filter}`,
+            `category_id=${category_id_filter}`,
+            `subcategory_id=${subcategory_id_filter}`,
+            `year=${year_filter}`,
+            `month=${month_filter}`,
+            `note=${note_filter}`,
+            `payment_id=${payment_id_filter}`,
+            `business=${business_filter}`,
+            `businesscat_id=${businesscat_id_filter}`,
+            `price_from=${price_from_filter}`,
+            `price_to=${price_to_filter}`,
+            `sort_column=${sort_column_filter}`,
+            `sort_order=${sort_order_filter}`
+        ];
+        var queryString = '?' + queryStringParts.join('&');
+
+        // Update the form action
+        var form = updateExpenseModal.querySelector('#updateExpenseForm');
+        form.action = '/update_expense/' + id + queryString;
+
+        // Populate the form fields with the existing data
+        form.querySelector('select[name="shop_id"]').value = button.getAttribute('data-shop_id');
+        form.querySelector('select[name="category_id"]').value = button.getAttribute('data-category_id');
+        form.querySelector('select[name="subcategory_id"]').value = button.getAttribute('data-subcategory_id');
+        form.querySelector('input[name="price"]').value = button.getAttribute('data-price');
+        form.querySelector('input[name="note"]').value = button.getAttribute('data-note');
+        form.querySelector('select[name="payment_id"]').value = button.getAttribute('data-payment_id');
+        form.querySelector('input[name="business"]').checked = button.getAttribute('data-business')==="True";
+        form.querySelector('select[name="businesscat_id"]').value = button.getAttribute('data-businesscat_id');
+        form.querySelector('input[name="date"]').value = button.getAttribute('data-date');
+
+        if (form.querySelector('input[name="business"]').checked) {
+            document.getElementById('businesscat-update-container').style.display = 'block'
+        } else {
+             document.getElementById('businesscat-update-container').style.display = 'none'
+        }
+        // Set the existing subcategory id as a data attribute on the subcategory field
+        var subcategoryField = form.querySelector('select[name="subcategory_id"]');
+        subcategoryField.setAttribute('data-selected-subcategory', button.getAttribute('data-subcategory_id'));
+
+
+        // Trigger subcategory update
+        updateSubcategoriesUpdateModal();
+    });
+
+    // Confirmation dialog for delete
+    document.addEventListener('DOMContentLoaded', function () {
+        var deleteForms = document.querySelectorAll('.confirm-delete');
+        deleteForms.forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                var confirmed = confirm('Are you sure you want to delete this expense?');
+                if (!confirmed) {
+                    event.preventDefault();
+                }
+            });
+        });
+    });
+
+    function clearFilters() {
+        document.getElementById("shop-search").value = 0;
+        document.getElementById("category-search").value = 0;
+        document.getElementById("note-search").value = '';
+        document.getElementById("year-search").value = new Date().getFullYear();
+        document.getElementById("month-search").value = 0;
+        document.getElementById("price-from-search").value = '';
+        document.getElementById("price-to-search").value = '';
+        document.getElementById("payment-search").value = 0;
+        document.getElementById("business-search").checked = false;
+        document.getElementById("businesscat-search").value = 0;
+        document.getElementById("subcategory-container-search").style.display = 'none';
+        document.getElementById("subcategory-search") = 0;
+
+    }
+
+    function updateSubcategories() {
+        // Get the selected category
+        var categoryId = document.getElementById('category-create').value;
+        var subcategoryField = document.getElementById('subcategory-create');
+        var subcategories = {{ subcategories | tojson }};
+
+        // Clear previous options
+        subcategoryField.innerHTML = '<option value=""></option>';
+
+        if (categoryId && subcategories[categoryId]) {
+            // Add new subcategory options
+            subcategories[categoryId].forEach(function(subcat) {
+                var option = document.createElement('option');
+                option.value = parseInt(subcat[0]); // Subcategory ID
+                option.text = subcat[1]; // Subcategory name
+                subcategoryField.appendChild(option);
+            });
+
+            // Show the subcategory field
+            document.getElementById('subcategory-container').style.display = 'block';
+        } else {
+            // Hide the subcategory field if no valid category is selected
+            document.getElementById('subcategory-container').style.display = 'none';
+        }
+    }
+
+    function updateSubcategoriesUpdateModal() {
+        // Get the selected category
+        var categoryId = document.getElementById('category-update').value;
+        var subcategoryField = document.getElementById('subcategory-update');
+        var existingSubcategoryId = subcategoryField.getAttribute('data-selected-subcategory');
+        var subcategories = {{ subcategories | tojson }};
+
+        // Clear previous options
+        subcategoryField.innerHTML = '';
+
+        // Add the (0, '') option
+        var noneOption = document.createElement('option');
+        noneOption.value = '0';  // This will pass '0' to the route
+        noneOption.text = '';    // Display text as empty
+        subcategoryField.appendChild(noneOption);
+
+        if (categoryId && subcategories[categoryId]) {
+            // Add new subcategory options
+            subcategories[categoryId].forEach(function(subcat) {
+                var option = document.createElement('option');
+                option.value = parseInt(subcat[0]); // Subcategory ID
+                option.text = subcat[1]; // Subcategory name
+                subcategoryField.appendChild(option);
+
+                // If this is the existing subcategory, mark it as selected
+                if (parseInt(subcat[0]) === parseInt(existingSubcategoryId)) {
+                    option.selected = true;
+                }
+            });
+
+            // Show the subcategory field
+            document.getElementById('subcategory-container-update').style.display = 'block';
+        } else {
+            // Hide the subcategory field if no valid category is selected
+            document.getElementById('subcategory-container-update').style.display = 'none';
+
+            // Clear the subcategory field
+            document.getElementById("subcategory-update").value = '0';  // Clear the value of the subcategory field
+            subcategoryField.removeAttribute('data-selected-subcategory');  // Reset the selected subcategory attribute
+        }
+    }
+
+    function updateSubcategoriesSearch() {
+        // Get the selected category
+        var categoryId = document.getElementById('category-search').value;
+        var subcategoryField = document.getElementById('subcategory-search');
+        var subcategories = {{ subcategories | tojson }};
+
+        // Clear previous options
+        subcategoryField.innerHTML = '<option value=""></option>';
+
+        if (categoryId && subcategories[categoryId]) {
+            // Add new subcategory options
+            subcategories[categoryId].forEach(function(subcat) {
+                var option = document.createElement('option');
+                option.value = parseInt(subcat[0]); // Subcategory ID
+                option.text = subcat[1]; // Subcategory name
+                subcategoryField.appendChild(option);
+            });
+
+            // Show the subcategory field
+            document.getElementById('subcategory-container-search').style.display = 'block';
+        } else {
+            // Hide the subcategory field if no valid category is selected
+            document.getElementById('subcategory-container-search').style.display = 'none';
+        }
+    }
+
+    // Initial call to update the subcategories if a category is pre-selected (optional)
+    document.addEventListener('DOMContentLoaded', function () {
+        var businessSearchCheckbox = document.getElementById('business-search');
+        var businesscatSearchContainer = document.getElementById('businesscat-search-container');
+
+        // Run this function to set the visibility when the page is loaded/reloaded
+        function updateVisibility() {
+            if (businessSearchCheckbox.checked) {
+                businesscatSearchContainer.style.display = 'block';
+            } else {
+                businesscatSearchContainer.style.display = 'none';
+            }
+        }
+
+        // Initial check when the page is loaded
+        updateVisibility();
+
+        // Add event listener for checkbox changes
+        businessSearchCheckbox.addEventListener('change', updateVisibility);
+
+        updateSubcategoriesSearch();
+    });
+
+
+
+
+</script>
+
+{% endblock content %}

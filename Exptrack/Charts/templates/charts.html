@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="startdiv">
+    <div class="row">
+        <div class="col-6">
+            <!-- Pie Chart Filter Form -->
+            <form method="post" id="pie-filter-form">
+                {{ form.hidden_tag() }}
+                <div class="row justify-content-md-center row-cols-1">
+                    <div class="col col-lg-auto">
+                        {{ form.year.label }} {{ form.year(class="form-select", onchange="Filter('pie-filter-form')") }}
+                    </div>
+                    <div class="col col-lg-auto">
+                        {{ form.month.label }} {{ form.month(class="form-select", onchange="Filter('pie-filter-form')") }}
+                    </div>
+                    <div class="col col-lg-auto">
+                        <button class="btn btn-primary" type="button" onclick="clearFilters('pie-filter-form')">Clear</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="col-6">
+            <!-- Line Chart Filter Form -->
+            <form method="post" id="line-filter-form">
+                {{ line_form.hidden_tag() }}
+                <div class="row justify-content-md-center row-cols-1">
+                    <div class="col col-lg-auto">
+                        {{ line_form.year_interval.label }} {{ line_form.year_interval(class="form-select", onchange="Filter('line-filter-form')") }}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Charts Container -->
+    <div class="row">
+        <div class="col-lg-5">
+            <h5>Category Percentages</h5>
+            <div class="row justify-content-center">
+                <div id="pieChartContainer" class="bg-light">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <h5>Expenses by year and month</h5>
+            <div id="lineChartContainer" class="bg-light">
+                <canvas id="lineExpenseChart" width="400" height="280"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Pie Chart
+const pieCtx = document.getElementById('expenseChart').getContext('2d');
+const categories = {{ categories|tojson|safe }};
+const totalPrices = {{ total_prices|tojson|safe }};
+
+// Filter out negative values
+const filteredData = totalPrices.map((price, index) => ({ price, category: categories[index] }))
+                                .filter(item => item.price >= 0);
+
+// Calculate the total sum of all filtered prices
+const totalSum = filteredData.reduce((sum, item) => sum + item.price, 0);
+
+// Filter out items where the percentage is less than 1%
+const finalData = filteredData.filter(item => (item.price / totalSum * 100) >= 1);
+
+const finalPrices = finalData.map(item => item.price);
+const finalCategories = finalData.map(item => item.category);
+
+const pieData = {
+    labels: finalCategories,
+    datasets: [{
+        label: 'Expense by Category',
+        data: finalPrices,
+        backgroundColor: [
+            'rgba(255, 99, 132, 0.2)',
+            'rgba(54, 162, 235, 0.2)',
+            'rgba(255, 206, 86, 0.2)',
+            'rgba(75, 192, 192, 0.2)',
+            'rgba(153, 102, 255, 0.2)',
+            'rgba(255, 159, 64, 0.2)'
+        ],
+        borderColor: [
+            'rgba(255, 99, 132, 1)',
+            'rgba(54, 162, 235, 1)',
+            'rgba(255, 206, 86, 1)',
+            'rgba(75, 192, 192, 1)',
+            'rgba(153, 102, 255, 1)',
+            'rgba(255, 159, 64, 1)'
+        ],
+        borderWidth: 1
+    }]
+};
+
+const pieConfig = {
+    type: 'pie',
+    data: pieData,
+    options: {
+        layout: {
+            padding: {
+                top: 10,
+                bottom: 20,
+                left: 110,
+                right: 80
+            }
+        },
+        plugins: {
+            legend: {
+                position: 'top',
+                align: 'top',
+                labels: {
+                    padding: 10,
+                },
+                padding: {
+                    top: 0,
+                    bottom: 0,
+                    left: 20,
+                    right: 20
+                }
+            },
+            datalabels: {
+                clip: false,
+                color: '#111',
+                align: 'end',
+                anchor: 'end',
+                formatter: function(value, context) {
+                    const percentage = (value / totalSum * 100).toFixed(2);
+                    return context.chart.data.labels[context.dataIndex] + ': ' + percentage + '%';
+                },
+                font: {
+                    weight: 'bold'
+                }
+            }
+        }
+    },
+    plugins: [ChartDataLabels]
+};
+
+const expenseChart = new Chart(pieCtx, pieConfig);
+
+// Line Chart
+const lineCtx = document.getElementById('lineExpenseChart').getContext('2d');
+const lineData = {{ line_data|tojson|safe }};
+
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const datasets = [];
+
+// Helper function to get a random color
+function getRandomColor() {
+    const letters = '0123456789ABCDEF';
+    let color = '#';
+    for (let i = 0; i < 6; i++) {
+        color += letters[Math.floor(Math.random() * 16)];
+    }
+    return color;
+}
+
+// Populate datasets
+Object.keys(lineData).forEach(year => {
+    const monthlyData = lineData[year];
+
+    // Ensure data starts from January
+    const trimmedData = monthlyData.slice(0, Math.max(...monthlyData.map((val, index) => (val > 0 ? index + 1 : 0))));
+
+    datasets.push({
+        label: year,
+        data: trimmedData,
+        fill: false,
+        borderColor: getRandomColor(),
+        tension: 0.1
+    });
+});
+
+const lineChartConfig = {
+    type: 'line',
+    data: {
+        labels: months.slice(0, Math.max(...Object.values(lineData).flat().map((val, index) => (val > 0 ? index + 1 : 0)))),
+        datasets: datasets
+    },
+    options: {
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+};
+
+const lineExpenseChart = new Chart(lineCtx, lineChartConfig);
+
+// Filter functions
+function Filter(formId) {
+    document.getElementById(formId).submit();
+}
+
+function clearFilters(formId) {
+    const form = document.getElementById(formId);
+    form.reset();
+    form.submit();
+}
+</script>
+
+{% endblock %}
